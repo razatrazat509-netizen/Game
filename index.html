@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чамд зориулав</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Кирилл үсэг дэмждэг уран бичлэг болон цэвэрхэн фонт -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Infant:ital,wght@0,600;1,600;1,700&family=Montserrat:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #1b0e12;
+            --board-bg: #2a141b;
+            --tile-accent: #331a21;
+            --coral-pink: #ff6b6b;
+            --tile-border: rgba(255, 107, 107, 0.35);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at 50% 35%, #2d141c 0%, #16090d 100%);
+            font-family: 'Montserrat', sans-serif;
+            color: #f8e8ec;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Уран бичлэгийн фонт (Кирилл дэмжинэ) */
+        .font-romantic {
+            font-family: 'Cormorant Infant', 'Caveat', serif;
+            font-style: italic;
+        }
+
+        .title-glow {
+            color: var(--coral-pink);
+            text-shadow: 0 0 22px rgba(255, 107, 107, 0.55);
+        }
+
+        /* Тоглоомын үндсэн хүрээ */
+        .puzzle-board {
+            background-color: var(--board-bg);
+            border: 1px solid rgba(255, 107, 107, 0.22);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 25px rgba(255, 107, 107, 0.06);
+            position: relative;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 390px;
+            border-radius: 22px;
+            padding: 10px;
+            transition: all 0.6s ease;
+        }
+
+        .puzzle-board.solved {
+            box-shadow: 0 0 45px rgba(255, 107, 107, 0.5), 0 20px 50px rgba(0, 0, 0, 0.75);
+            border-color: rgba(255, 107, 107, 0.65);
+        }
+
+        .puzzle-grid {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Зургийн хэсэг бүр */
+        .tile {
+            position: absolute;
+            width: calc(33.333% - 6px);
+            height: calc(33.333% - 6px);
+            margin: 3px;
+            border-radius: 14px;
+            border: 1px solid var(--tile-border);
+            background-color: var(--tile-accent);
+            background-repeat: no-repeat;
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), 
+                        border-radius 0.6s ease, 
+                        border-color 0.6s ease,
+                        box-shadow 0.3s ease,
+                        opacity 0.8s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .tile:hover {
+            border-color: rgba(255, 107, 107, 0.85);
+            box-shadow: 0 0 16px rgba(255, 107, 107, 0.4);
+            z-index: 2;
+        }
+
+        /* Хоосон нүдний тэмдэглэгээ */
+        .empty-slot-guide {
+            position: absolute;
+            width: calc(33.333% - 6px);
+            height: calc(33.333% - 6px);
+            margin: 3px;
+            border-radius: 14px;
+            border: 1.5px dashed rgba(255, 107, 107, 0.28);
+            background-color: rgba(20, 10, 13, 0.45);
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        /* Хожсоны дараа зураг бүтэн болж харагдах үе */
+        .puzzle-board.solved .tile {
+            border-color: transparent;
+            border-radius: 4px;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        /* "Дахин холих" гэрэлтдэг товч */
+        .btn-rose {
+            background: linear-gradient(135deg, rgba(168, 56, 74, 0.78) 0%, rgba(114, 34, 48, 0.88) 100%);
+            border: 1px solid rgba(255, 133, 152, 0.55);
+            box-shadow: 0 0 24px rgba(255, 107, 107, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+            color: #fff0f3;
+            transition: all 0.25s ease;
+        }
+
+        .btn-rose:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 32px rgba(255, 107, 107, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+            border-color: rgba(255, 165, 180, 0.9);
+        }
+
+        .btn-rose:active {
+            transform: translateY(0);
+        }
+
+        /* Сэтгэлийн үгийн гэрэлтэх эффект */
+        .love-message-text {
+            color: #fef08a;
+            text-shadow: 0 0 15px rgba(253, 224, 71, 0.6), 0 2px 6px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Зүрх болон алтан оч нисэх анимейшн */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.95;
+            }
+            80% {
+                opacity: 0.85;
+            }
+            100% {
+                transform: translateY(-135px) scale(1.15) rotate(18deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulseHeart {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.22); }
+        }
+
+        .floating-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 3.2s ease-out forwards;
+            z-index: 20;
+        }
+
+        .heart-beat {
+            display: inline-block;
+            animation: pulseHeart 1.4s infinite ease-in-out;
+        }
+
+        /* Дээд талын жижиг зөв зургийн хүрээ */
+        .reference-box {
+            border: 1.5px solid rgba(255, 107, 107, 0.45);
+            box-shadow: 0 0 18px rgba(255, 107, 107, 0.28), 0 8px 20px rgba(0, 0, 0, 0.5);
+            background-color: var(--board-bg);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .reference-box:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 24px rgba(255, 107, 107, 0.5), 0 10px 24px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Дээд хэсэг: Гарчиг болон тайлбар -->
+    <header class="text-center mb-4 mt-1 relative z-10 flex flex-col items-center">
+        <h1 class="font-romantic text-4xl sm:text-5xl font-bold title-glow tracking-wide mb-1.5">
+            Чамд зориулав
+        </h1>
+        <p id="subtitleText" class="text-sm sm:text-base text-rose-200/80 font-normal tracking-wide mb-3.5">
+            Зургийн хэсгүүдийг байрлуулаарай
+        </p>
+
+        <!-- Эвлүүлэх зөв зургийн жижиг харагдац -->
+        <div class="flex flex-col items-center">
+            <div class="reference-box w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden p-1">
+                <img id="referenceImg" src="" alt="Зөв зураг" class="w-full h-full object-cover rounded-xl" />
+            </div>
+            <span class="text-[11px] text-rose-200/60 mt-1.5 tracking-wider">Зөв зураг</span>
+        </div>
+    </header>
+
+    <!-- Тоглоомын үндсэн талбар -->
+    <main class="w-full max-w-[400px] flex flex-col items-center relative">
+        <!-- Нисдэг зүрхнүүдийн давхарга -->
+        <div id="particlesContainer" class="absolute inset-0 pointer-events-none overflow-visible z-30"></div>
+
+        <!-- 3x3 Puzzle Board -->
+        <div id="puzzleBoard" class="puzzle-board">
+            <div id="puzzleGrid" class="puzzle-grid">
+                <!-- Хоосон нүдний хүрээ -->
+                <div id="emptySlotGuide" class="empty-slot-guide"></div>
+                <!-- Зургийн хэсгүүд JavaScript-ээр энд үүснэ -->
+            </div>
+        </div>
+
+        <!-- Хожсоны дараа гарч ирэх зүрхтэй сэтгэлийн үг -->
+        <div id="victoryMessageBox" class="w-full text-center mt-5 px-2 transition-all duration-700 opacity-0 translate-y-3 pointer-events-none hidden">
+            <div class="bg-[#2b161d]/85 border border-rose-400/30 rounded-2xl p-4 shadow-xl backdrop-blur-sm">
+                <p id="loveMessageDisplay" class="font-romantic text-2xl sm:text-[26px] leading-snug font-bold love-message-text">
+                    <!-- Сэтгэлийн үг энд автоматаар орно -->
+                </p>
+            </div>
+        </div>
+
+        <!-- Доод талын "Дахин холих" товч -->
+        <div class="mt-7 mb-4 flex flex-col items-center z-10">
+            <button id="shuffleBtn" type="button" class="btn-rose px-8 py-3 rounded-full font-romantic text-xl sm:text-2xl font-bold tracking-wide flex items-center gap-2.5 cursor-pointer">
+                <span>Дахин холих</span>
+                <svg id="shuffleIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. ЭНД ӨӨРИЙН ЗУРГИЙН ЛИНК ЭСВЭЛ ФАЙЛЫН НЭРИЙГ ОРУУЛНА УУ:
+        // Жишээ нь: const IMAGE_URL = "zurag.jpg"; эсвэл интернэт линк тавьж болно.
+        // =========================================================================
+        const IMAGE_URL = "1.jpg";
+
+        // =========================================================================
+        // 2. ХОЖСОНЫ ДАРАА ХАРАГДАХ СЭТГЭЛИЙН ҮГИЙГ ЭНД ӨӨРЧИЛЖ БОЛНО:
+        // =========================================================================
+        const LOVE_MESSAGE = "Би ганцхан чам руу татсан шулуун чавхдас🥰 Чи ганцхан над руу татсан шулуун чавхдас😘 Намайг чамайг атгасан Үй түмэн галт хараацай 😘Судасны минь доргионд үсчинэ.Газар тэнгэрийн оньсого таалцана😘😘😘.";
+
+
+        /**
+         * 3x3 Романтик Зургийн Эвлүүлдэг Тоглоомын Логик
+         */
+        const gridEl = document.getElementById('puzzleGrid');
+        const boardEl = document.getElementById('puzzleBoard');
+        const emptySlotGuide = document.getElementById('emptySlotGuide');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const shuffleIcon = document.getElementById('shuffleIcon');
+        const victoryMessageBox = document.getElementById('victoryMessageBox');
+        const loveMessageDisplay = document.getElementById('loveMessageDisplay');
+        const subtitleText = document.getElementById('subtitleText');
+        const particlesContainer = document.getElementById('particlesContainer');
+        const referenceImg = document.getElementById('referenceImg');
+
+        const SIZE = 3; // 3x3 хэмжээ
+        let boardState = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 нь хоосон нүд
+        let tiles = [];
+        let isSolved = false;
+        let preparedImageUrl = '';
+        let celebrationInterval = null;
+
+        // Зургийг ямар ч хэмжээтэй байсан голоос нь дөрвөлжин (1:1) болгож бэлтгэх
+        function prepareSquareImage(url) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        const size = 720;
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+
+                        const minSide = Math.min(img.width, img.height);
+                        const sx = (img.width - minSide) / 2;
+                        const sy = (img.height - minSide) / 2;
+
+                        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                        resolve(canvas.toDataURL('image/jpeg', 0.92));
+                    } catch (e) {
+                        // CORS хязгаарлалттай линк байвал шууд өөрийг нь ашиглана
+                        resolve(url);
+                    }
+                };
+                img.onerror = () => {
+                    resolve(url);
+                };
+                img.src = url;
+            });
+        }
+
+        // Зургийн 9 хэсгийг үүсгэх
+        function initTiles() {
+            tiles.forEach(t => t.remove());
+            tiles = [];
+
+            for (let i = 0; i < 9; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                tile.dataset.id = i;
+
+                const origRow = Math.floor(i / SIZE);
+                const origCol = i % SIZE;
+                tile.style.backgroundImage = `url("${preparedImageUrl}")`;
+                tile.style.backgroundSize = '300% 300%';
+                tile.style.backgroundPosition = `${origCol * 50}% ${origRow * 50}%`;
+
+                // 9 дэх хэсэг (index 8) эхэндээ хоосон байна, зөвхөн хожсоны дараа тодорч гарна
+                if (i === 8) {
+                    tile.style.opacity = '0';
+                    tile.style.pointerEvents = 'none';
+                    tile.id = 'finalMissingTile';
+                } else {
+                    tile.addEventListener('click', () => handleTileClick(i));
+                }
+
+                gridEl.appendChild(tile);
+                tiles.push(tile);
+            }
+        }
+
+        // Дэлгэц дээрх байрлалыг шинэчлэх
+        function renderBoard() {
+            for (let pos = 0; pos < 9; pos++) {
+                const tileId = boardState[pos];
+                const row = Math.floor(pos / SIZE);
+                const col = pos % SIZE;
+
+                const tileEl = tiles[tileId];
+                tileEl.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
+
+                if (tileId === 8) {
+                    emptySlotGuide.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
+                }
+            }
+        }
+
+        // Хоёр нүд зэргэлдээ эсэхийг шалгах
+        function isAdjacent(pos1, pos2) {
+            const r1 = Math.floor(pos1 / SIZE), c1 = pos1 % SIZE;
+            const r2 = Math.floor(pos2 / SIZE), c2 = pos2 % SIZE;
+            return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+        }
+
+        // Зургийн хэсэг дээр дарах үед
+        function handleTileClick(tileId) {
+            if (isSolved) return;
+
+            const currentPos = boardState.indexOf(tileId);
+            const emptyPos = boardState.indexOf(8);
+
+            if (isAdjacent(currentPos, emptyPos)) {
+                [boardState[currentPos], boardState[emptyPos]] = [boardState[emptyPos], boardState[currentPos]];
+                renderBoard();
+                checkWin();
+            }
+        }
+
+        // Эвлүүлж дууссан эсэхийг шалгах
+        function checkWin() {
+            const won = boardState.every((val, index) => val === index);
+            if (won) {
+                isSolved = true;
+                onVictory();
+            }
+        }
+
+        // Хожсон үеийн баярын эффект
+        function onVictory() {
+            boardEl.classList.add('solved');
+            emptySlotGuide.style.opacity = '0';
+            subtitleText.textContent = 'Гайхалтай! Зураг бүтэн боллоо ✨';
+
+            // 9 дэх дутуу хэсгийг зөөлөн тодруулж харуулах
+            const finalTile = document.getElementById('finalMissingTile');
+            if (finalTile) {
+                finalTile.style.opacity = '1';
+            }
+
+            // Сэтгэлийн үгийг гаргаж ирэх
+            loveMessageDisplay.innerHTML = `${LOVE_MESSAGE} <span class="heart-beat">❤️</span>✨`;
+            victoryMessageBox.classList.remove('hidden', 'pointer-events-none');
+            setTimeout(() => {
+                victoryMessageBox.classList.remove('opacity-0', 'translate-y-3');
+            }, 150);
+
+            // Нисдэг зүрх, алтан оч үүсгэх
+            spawnCelebrationParticles();
+            celebrationInterval = setInterval(spawnCelebrationParticles, 1400);
+        }
+
+        // Баярын зүрх болон оч нисгэх функц
+        function spawnCelebrationParticles() {
+            const symbols = ['❤️', '💖', '✨', '💕', '✨'];
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    if (!isSolved) return;
+                    const p = document.createElement('span');
+                    p.className = 'floating-particle text-lg sm:text-xl';
+                    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    
+                    const leftPct = Math.random() * 96 + 2;
+                    const topPct = Math.random() * 75 + 15;
+                    p.style.left = `${leftPct}%`;
+                    p.style.top = `${topPct}%`;
+                    
+                    particlesContainer.appendChild(p);
+                    setTimeout(() => p.remove(), 3200);
+                }, i * 160);
+            }
+        }
+
+        // 100% эвлүүлж болохуйц байдлаар холих алгоритм
+        function shuffleBoard() {
+            isSolved = false;
+            subtitleText.textContent = 'Зургийн хэсгүүдийг байрлуулаарай';
+            boardEl.classList.remove('solved');
+            emptySlotGuide.style.opacity = '1';
+
+            if (celebrationInterval) {
+                clearInterval(celebrationInterval);
+                celebrationInterval = null;
+            }
+            particlesContainer.innerHTML = '';
+
+            victoryMessageBox.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+            setTimeout(() => {
+                if (!isSolved) victoryMessageBox.classList.add('hidden');
+            }, 400);
+
+            const finalTile = document.getElementById('finalMissingTile');
+            if (finalTile) {
+                finalTile.style.opacity = '0';
+            }
+
+            boardState = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+            let lastEmptyPos = -1;
+
+            for (let step = 0; step < 85; step++) {
+                const emptyPos = boardState.indexOf(8);
+                const neighbors = [];
+
+                for (let pos = 0; pos < 9; pos++) {
+                    if (isAdjacent(pos, emptyPos) && pos !== lastEmptyPos) {
+                        neighbors.push(pos);
+                    }
+                }
+
+                const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+                lastEmptyPos = emptyPos;
+                [boardState[emptyPos], boardState[randomNeighbor]] = [boardState[randomNeighbor], boardState[emptyPos]];
+            }
+
+            if (boardState.every((val, idx) => val === idx)) {
+                [boardState[7], boardState[8]] = [boardState[8], boardState[7]];
+            }
+
+            renderBoard();
+        }
+
+        // "Дахин холих" товчны үйлдэл
+        shuffleBtn.addEventListener('click', () => {
+            shuffleIcon.style.transform = 'rotate(360deg)';
+            setTimeout(() => {
+                shuffleIcon.style.transform = 'rotate(0deg)';
+            }, 500);
+            shuffleBoard();
+        });
+
+        // Тоглоомыг эхлүүлэх
+        window.addEventListener('DOMContentLoaded', async () => {
+            preparedImageUrl = await prepareSquareImage(IMAGE_URL);
+            referenceImg.src = preparedImageUrl;
+            initTiles();
+            shuffleBoard();
+        });
+    </script>
+</body>
+</html>
